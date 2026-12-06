@@ -1,0 +1,15 @@
+# Dependensi
+node_modules/
+
+# Hasil test
+test-results/
+playwright-report/
+blob-report/
+
+# Token hasil login — JANGAN pernah di-commit (JWT admin sungguhan)
+.auth/
+*.env
+.env
+
+# OS
+.DS_Store
