@@ -2,17 +2,19 @@
 const { defineConfig } = require('@playwright/test');
 
 /**
- * API E2E suite untuk TixDesk — berjalan terhadap backend ASP.NET Core
- * yang terhubung ke database PostgreSQL (Neon) lewat appsettings kredensial
- * lokal. Tidak ada mocking di sini: setiap request benar-benar menyentuh
- * database.
+ * Suite API TixDesk — berjalan terhadap backend ASP.NET Core + PostgreSQL nyata.
+ * Tidak ada mocking: setiap request menyentuh database.
  *
- * Jalankan:  ./run-tests.sh            (semua)
- *            ./run-tests.sh auth       (satu file)
- *            RUN_RATE_LIMIT=1 ./run-tests.sh   (ikutkan uji rate limit)
+ * Setup awal  : salin .env.example → .env, isi API_BASE_URL + akun seeder.
+ * Jalankan    : npx playwright test            (suite inti)
+ *               RUN_RATE_LIMIT=1 npx playwright test --config=playwright.ratelimit.config.js
+ *               npx playwright test --config=playwright.negative.config.js
+ * Laporan     : npx playwright show-report
  */
 module.exports = defineConfig({
-  testDir: './tests',
+  testDir: './tests/api',
+  // Dua file ini sengaja opt-in: keduanya menghabiskan kuota AuthPolicy
+  // (5 login/menit/IP) sehingga akan memblokir test lain bila ikut serta.
   testIgnore: ['**/auth-negative.spec.js', '**/rate-limit.spec.js'],
   globalSetup: require.resolve('./global-setup'),
   timeout: 60_000,

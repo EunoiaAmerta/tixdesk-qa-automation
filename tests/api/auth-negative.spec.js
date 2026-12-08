@@ -4,12 +4,13 @@
 //
 // Jalankan: npm run test:negative  (script menunggu 60 detik agar kuota pulih)
 const { test, expect } = require('@playwright/test');
-const { API, uniqueEmail } = require('./helpers');
+const { API, uniqueEmail } = require('../helpers');
+const { requireEnv } = require('../../lib/env');
 
 test.describe.serial('Auth API — kasus negatif', () => {
   test('TC-BE-002 password salah → 401 tanpa membocorkan token', async ({ request }) => {
     const res = await request.post(`${API}/Auth/login`, {
-      data: { email: 'admin@gmail.com', password: 'SalahBanget123!' },
+      data: { email: requireEnv('SEED_ADMIN_EMAIL'), password: 'bukan-password-yang-benar' },
     });
     expect([401, 429], `status: ${res.status()}`).toContain(res.status());
     if (res.status() === 401) {

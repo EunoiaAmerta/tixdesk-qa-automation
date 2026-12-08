@@ -1,0 +1,99 @@
+name: Playwright QA
+
+# Dua jalur:
+#  1. api  — berjalan bila repository secret API_BASE_URL + akun seeder tersedia.
+#             Tanpa secret, suite API dilewati (bukan gagal), hanya dicek sintaksnya.
+#  2. ui   — berjalan dengan frontend Web Admin. Butuh repository variable
+#             FRONTEND_REPO (mis. EunoiaAmerta/tixdesk-frontend) + FRONTEND_CHECKOUT_TOKEN.
+#
+# Tidak ada kredensial yang ditulis di file ini. Semua berasal dari secrets/variables.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: playwright-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      API_BASE_URL: ${{ secrets.API_BASE_URL }}
+      SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
+      SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+      SEED_ENDUSER_EMAIL: ${{ secrets.SEED_ENDUSER_EMAIL }}
+      SEED_ENDUSER_PASSWORD: ${{ secrets.SEED_ENDUSER_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Validasi sintaks seluruh spec
+        run: npm run list
+
+      - name: Jalankan suite API
+        if: ${{ env.API_BASE_URL != '' && env.SEED_ADMIN_PASSWORD != '' }}
+        run: npx playwright test
+
+      - name: Lewati suite API (secret belum diset)
+        if: ${{ env.API_BASE_URL == '' || env.SEED_ADMIN_PASSWORD == '' }}
+        run: |
+          echo "API suite dilewati. Set repository secrets API_BASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_ENDUSER_EMAIL, SEED_ENDUSER_PASSWORD untuk mengaktifkan."
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-report
+          path: playwright-report
+          retention-days: 7
+
+  ui:
+    name: UI suite (mocked API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: ${{ vars.FRONTEND_REPO != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.FRONTEND_REPO }}
+          path: tixdesk-frontend
+          token: ${{ secrets.FRONTEND_CHECKOUT_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tixdesk-frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm ci --prefix tixdesk-frontend
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Jalankan suite UI
+        env:
+          WEB_PROJECT_DIR: ${{ github.workspace }}/tixdesk-frontend
+        run: npx playwright test --config=playwright.ui.config.js
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-report
+          path: playwright-report/ui
+          retention-days: 7

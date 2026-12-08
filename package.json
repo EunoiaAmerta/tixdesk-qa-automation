@@ -1,15 +1,23 @@
 {
   "name": "tixdesk-qa-automation",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Playwright API end-to-end tests for TixDesk (ASP.NET Core) against a real PostgreSQL-backed environment",
+  "description": "Playwright API + UI automation suite for TixDesk (ASP.NET Core backend, React admin console)",
   "scripts": {
     "test": "playwright test",
-    "test:auth": "playwright test auth.spec.js",
-    "test:lifecycle": "playwright test ticket-lifecycle.spec.js",
+    "test:api": "playwright test",
+    "test:ui": "playwright test --config=playwright.ui.config.js",
+    "test:auth": "playwright test --config=playwright.config.js auth.spec.js",
+    "test:state": "playwright test --config=playwright.config.js state-machine.spec.js",
+    "test:messages": "playwright test --config=playwright.config.js messages.spec.js",
+    "test:tickets": "playwright test --config=playwright.config.js tickets.spec.js",
+    "test:lifecycle": "playwright test --config=playwright.config.js ticket-lifecycle.spec.js",
     "test:negative": "sleep 60 && playwright test --config=playwright.negative.config.js",
     "test:rate-limit": "sleep 60 && RUN_RATE_LIMIT=1 playwright test --config=playwright.ratelimit.config.js",
-    "report": "playwright show-report playwright-report"
+    "test:all": "npm run test:api && npm run test:ui",
+    "list": "API_BASE_URL=${API_BASE_URL:-http://localhost:5213/api} WEB_BASE_URL=${WEB_BASE_URL:-http://localhost:5173} playwright test --list",
+    "report": "playwright show-report playwright-report",
+    "report:ui": "playwright show-report playwright-report/ui"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"

@@ -1,94 +1,114 @@
-# TixDesk — API Automation Suite
+# TixDesk — QA Automation Suite
 
-Playwright end-to-end API tests for **TixDesk**, a multi-tenant help-desk ticketing system
-(ASP.NET Core / .NET 10 backend, PostgreSQL, React admin console, Flutter mobile app —
-[Google Play](https://play.google.com/store/apps/details?id=com.tixdesk.app)).
+Otomasi pengujian **TixDesk** dengan Playwright. Dua lapisan, satu repositori:
 
-Every test talks to a **real deployed backend and a real PostgreSQL database**. There is no
-mocking anywhere in this suite: the point is to prove that the system which actually runs —
-including its configuration, routing, authorization and persistence — behaves as promised.
+| Lapisan | Target | Butuh backend? | Butuh DB? |
+|---|---|---|---|
+| **API suite** | Backend ASP.NET Core `.NET 10` + PostgreSQL | Ya | Ya |
+| **UI suite** | Web Admin React (Vite) | Tidak — seluruh `/api` dimock | Tidak |
 
-```
-15 passed  — core suite      (auth contract + ticket lifecycle)
- 2 passed  — negative cases  (opt-in)
- 1 passed  — rate limiter    (opt-in, HTTP 429)
-```
+Suite ini memetakan **78 test case** pada worksheet *Master Manual Testing & QA Plan*.
+Lihat cakupan per kasus di [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md).
 
-## What is covered
+---
 
-| Spec | Behaviour under test |
-|---|---|
-| `tests/auth.spec.js` | health contract, admin/end-user token claims, tampered token rejected (401), protected endpoint without auth |
-| `tests/ticket-lifecycle.spec.js` | create ticket → visible to agent → move to In Progress → resolve → message rejected while Resolved → requester reopens; role-scoped counters; **cross-division assignment guard** |
-| `tests/auth-negative.spec.js` | wrong credentials rejected, duplicate registration refused (opt-in) |
-| `tests/rate-limit.spec.js` | 6th login inside one minute → `429 RATE_LIMIT_EXCEEDED` (opt-in) |
-
-Coverage notes worth reading:
-
-- **State machine.** A ticket cannot jump from Open straight to Resolved, and a Resolved
-  ticket rejects new requester messages (`400`) before the message is ever stored.
-- **Zero-trust authorization.** A requester cannot read admin-only counters (`403`), and a
-  tampered JWT is rejected (`401`) rather than trusted.
-- **Cross-division guard.** An admin cannot assign an agent who belongs to a different
-  division than the ticket (`400`) — the check lives in `TicketService`, and this test proves
-  it survives the whole HTTP stack.
-
-## Setup
+## Mulai cepat
 
 ```bash
-npm install
-cp .env.example .env      # then fill in your development backend URL and seeded accounts
-npm test
+npm ci
+npx playwright install chromium      # sekali saja
+cp .env.example .env                 # lalu isi API_BASE_URL + akun seeder
 ```
 
-`.env` is git-ignored. `API_BASE_URL` and the seeded credentials are **required** — the suite
-fails fast instead of silently pointing at the wrong environment.
+`.env` masuk `.gitignore`. **Jangan pernah** menaruh kredensial di README, kode,
+atau issue. Akun pendukung (agent & klien kedua) dibuat otomatis oleh suite dan
+password-nya disimpan acak di `.auth/actors.json` (juga gitignored).
+
+### Menjalankan
 
 ```bash
-npm test                  # core suite (15 tests)
-npm run test:negative     # negative cases (waits 60s so the auth rate limiter resets)
-npm run test:rate-limit   # proves 429 (also waits 60s)
-npm run report            # interactive HTML report
+npm run test:api        # suite API inti
+npm run test:ui         # suite UI dengan API dimock
+npm run test:all        # keduanya
+npm run list            # validasi seluruh spec tanpa menyentuh backend
+npm run report          # buka laporan HTML
 ```
 
-### Against a local backend instead
+Per domain:
 
 ```bash
-API_BASE_URL=http://localhost:5213/api npm test
+npm run test:auth        # TC-BE-001/002
+npm run test:state       # TC-BE-004..010, 019
+npm run test:messages    # TC-BE-011..015
+npm run test:tickets     # TC-BE-016..023
+npm run test:lifecycle   # alur end-to-end lama (siklus tiket penuh)
 ```
 
-The backend must be migrated and seeded (`TestingSeeder`) so the admin and end-user accounts
-exist.
+Dua suite memakai kuota login, jadi sengaja opt-in:
 
-## Design decisions
+```bash
+npm run test:negative    # password salah & register lemah
+npm run test:rate-limit  # TC-BE-003 — 429 pada percobaan ke-6
+```
 
-1. **One login per role, not per test.** The API enforces 5 login attempts per minute per IP;
-   `global-setup.js` logs in once per role and stores the JWTs in `.auth/` (git-ignored).
-2. **Rate-limit and negative suites are opt-in.** They intentionally exhaust the auth quota, so
-   they run in their own Playwright projects after a cooldown.
-3. **Retries only for network faults.** `withRetry` retries DNS/connection errors, never a wrong
-   status code — a failing assertion must stay visible.
-4. **Independent tests.** Any test that needs a ticket creates its own; nothing depends on
-   execution order, so a single case can be run with `-g "AC-19"`.
-5. **Failures must explain themselves.** Assertions carry the actual status and body, e.g.
-   `expect(res.status(), \`status aktual: ${res.status()} — ${await res.text()}\`).toBe(400)`.
+Keduanya menunggu 60 detik lebih dulu karena `AuthPolicy` membatasi 5 login/menit/IP.
 
-## Known limitations
+---
 
-- Tests create data in the development database; there is no admin delete endpoint, so test
-  tickets accumulate. A dedicated test database is the clean solution.
-- Test agents are created with unique timestamped emails each run, so they do not depend on
-  seeded data that may change.
-- This suite does not replace unit tests (`TixDesk.Api.Tests`); it verifies the interface
-  contract that clients actually consume.
-
-## Repository layout
+## Struktur
 
 ```
-global-setup.js            warm-up + DNS check + one login per role
-lib/env.js                 tiny .env loader (no dependency)
-tests/helpers.js           token loading, auth headers, unique emails
-tests/*.spec.js            the suites
-docs/ENVIRONMENT-NOTES.md  field notes: build issues, dummy integrations, QStash timeouts
-docs/LAB.md                learning path used to build this suite, step by step
+lib/
+  api.js            primitif HTTP, decode JWT, login dengan penanganan 429
+  actors.js         token per peran + provisioning akun uji (agent, klien kedua)
+  env.js            pemuat .env tanpa dependensi
+global-setup.js     warm-up + kontrak otorisasi + 2 login inti
+tests/support/      fixture domain (createTicket, reassign, sendMessage, ...)
+tests/api/          suite backend nyata
+tests/ui/           suite antarmuka dengan API dimock
+tests/fixtures/     mock-api.js (fake JWT, route mocking)
+docs/TEST_MATRIX.md 78 kasus → status otomasi
+.github/workflows   CI: API bila secret tersedia, UI bila FRONTEND_REPO diset
 ```
+
+## Prinsip yang dijaga
+
+1. **Tanpa kredensial di repositori.** Semua akun dari environment; akun uji
+   dibuat saat run dan password acak disimpan di `.auth/` (gitignored, mode 600).
+2. **Tanpa mock di lapisan API.** Tujuannya membuktikan sistem yang benar-benar
+   berjalan — konfigurasi, routing, otorisasi, persistensi — berperilaku sesuai janji.
+3. **Kuota login dihormati.** `AuthPolicy` 5 login/menit/IP; setup hanya login dua
+   kali, peran lain diprovisikan malas dan token di-cache.
+4. **Bug terbuka tidak disembunyikan.** Perilaku yang belum sesuai dilaporkan lewat
+   `test.fixme` dengan komentar bug ID, bukan dihapus atau dilonggarkan.
+
+## Kontrak yang dikunci
+
+- **State machine.** `Open` tidak bisa lompat ke `Resolved`; `Closed` hanya dari
+  `Resolved`; pesan pada tiket `Resolved`/`Closed` ditolak `400` sebelum tersimpan.
+- **Zero-trust.** Klien lain tidak bisa reopen tiket orang (`403`), agent divisi
+  lain tidak bisa klaim (`403`), `status-counts` Agent dibatasi divisinya.
+- **Pause/resume.** Agent hanya boleh menunda bila ia pengirim pesan publik terakhir,
+  kalau tidak `409`.
+- **Catatan internal.** End User yang memaksa `IsInternalNote=true` tetap disimpan
+  `false`; balasan Admin pada tiket unassigned menjadi catatan internal (SB4-24).
+- **Lampiran.** Magic bytes diperiksa: skrip yang dinamai `.pdf` ditolak `400`,
+  dan URL unduhan tidak diberikan kepada klien yang bukan pemilik tiket.
+
+## Deploy & CI
+
+`ci.yml` menjalankan dua job:
+
+- **api** — aktif bila secrets `API_BASE_URL`, `SEED_ADMIN_EMAIL`,
+  `SEED_ADMIN_PASSWORD`, `SEED_ENDUSER_EMAIL`, `SEED_ENDUSER_PASSWORD` diisi.
+  Tanpa secret, job hanya memvalidasi sintaks spec lalu lulus.
+- **ui** — aktif bila variable `FRONTEND_REPO` diisi (mis. `EunoiaAmerta/tixdesk-frontend`)
+  beserta secret `FRONTEND_CHECKOUT_TOKEN`. Frontend dijalankan sebagai `webServer`
+  Playwright, API tetap dimock.
+
+## Belum tercakup
+
+- **Mobile (Flutter)** — Playwright tidak menyentuh APK. Rencana terpisah memakai
+  **Maestro**; sementara itu hanya porsi API yang dipakai mobile yang teruji di sini.
+- **E2E lintas platform** (TC-E2E-001..010) — butuh backend + web + mobile sekaligus,
+  termasuk verifikasi SignalR real-time.

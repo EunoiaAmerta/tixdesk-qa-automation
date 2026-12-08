@@ -1,7 +1,7 @@
 // Siklus hidup tiket end-to-end terhadap database asli:
 // buat → klaim → resolve → tolak pesan saat Resolved → reopen.
 const { test, expect } = require('@playwright/test');
-const { API, loadTokens, authHeaders, uniqueEmail } = require('./helpers');
+const { API, loadTokens, authHeaders, uniqueEmail } = require('../helpers');
 
 test.describe.serial('Ticket lifecycle (real DB)', () => {
   let adminToken;

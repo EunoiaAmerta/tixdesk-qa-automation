@@ -2,7 +2,7 @@
 // Opt-in karena setelah limit tercapai, seluruh request login dari IP yang sama
 // ditolak selama ~1 menit (menghalangi test lain).
 const { test, expect } = require('@playwright/test');
-const { API } = require('./helpers');
+const { API } = require('../helpers');
 
 const enabled = process.env.RUN_RATE_LIMIT === '1';
 
