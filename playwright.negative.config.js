@@ -3,7 +3,7 @@
 const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
-  testDir: './tests',
+  testDir: './tests/api',
   testMatch: '**/auth-negative.spec.js',
   timeout: 60_000,
   workers: 1,
