@@ -15,7 +15,7 @@
     "test:negative": "sleep 60 && playwright test --config=playwright.negative.config.js",
     "test:rate-limit": "sleep 60 && RUN_RATE_LIMIT=1 playwright test --config=playwright.ratelimit.config.js",
     "test:all": "npm run test:api && npm run test:ui",
-    "list": "playwright test --list",
+    "list": "API_BASE_URL=${API_BASE_URL:-http://localhost:5213/api} WEB_BASE_URL=${WEB_BASE_URL:-http://localhost:5173} playwright test --list",
     "report": "playwright show-report playwright-report",
     "report:ui": "playwright show-report playwright-report/ui"
   },
