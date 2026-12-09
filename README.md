@@ -7,8 +7,17 @@ Otomasi pengujian **TixDesk** dengan Playwright. Dua lapisan, satu repositori:
 | **API suite** | Backend ASP.NET Core `.NET 10` + PostgreSQL | Ya | Ya |
 | **UI suite** | Web Admin React (Vite) | Tidak — seluruh `/api` dimock | Tidak |
 
-Suite ini memetakan **78 test case** pada worksheet *Master Manual Testing & QA Plan*.
-Lihat cakupan per kasus di [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md).
+Suite ini memetakan **78 test case** pada worksheet *Master Manual Testing & QA Plan*:
+**37 terotomasi sekarang** (23 backend + 14 web), 2 sebagian, sisanya manual atau
+menunggu lapisan berikutnya.
+
+| Alat | Target | Status |
+|---|---|---|
+| Playwright | REST API + Web Admin | aktif (60 test) |
+| Maestro | Mobile Android | rencana — [`docs/MOBILE_MAESTRO_PLAN.md`](docs/MOBILE_MAESTRO_PLAN.md) |
+| Manual | E2E lintas platform | sheet QA |
+
+Cakupan per kasus: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md).
 
 ---
 
@@ -27,8 +36,8 @@ password-nya disimpan acak di `.auth/actors.json` (juga gitignored).
 ### Menjalankan
 
 ```bash
-npm run test:api        # suite API inti
-npm run test:ui         # suite UI dengan API dimock
+npm run test:api        # suite API inti (37 test)
+npm run test:ui         # suite UI dengan API dimock (23 test)
 npm run test:all        # keduanya
 npm run list            # validasi seluruh spec tanpa menyentuh backend
 npm run report          # buka laporan HTML
@@ -65,9 +74,10 @@ lib/
 global-setup.js     warm-up + kontrak otorisasi + 2 login inti
 tests/support/      fixture domain (createTicket, reassign, sendMessage, ...)
 tests/api/          suite backend nyata
-tests/ui/           suite antarmuka dengan API dimock
+tests/ui/           suite antarmuka dengan API dimock (23 test)
 tests/fixtures/     mock-api.js (fake JWT, route mocking)
-docs/TEST_MATRIX.md 78 kasus → status otomasi
+docs/TEST_MATRIX.md        78 kasus → status otomasi
+docs/MOBILE_MAESTRO_PLAN.md rencana otomasi mobile (Maestro)
 .github/workflows   CI: API bila secret tersedia, UI bila FRONTEND_REPO diset
 ```
 
@@ -108,7 +118,11 @@ docs/TEST_MATRIX.md 78 kasus → status otomasi
 
 ## Belum tercakup
 
-- **Mobile (Flutter)** — Playwright tidak menyentuh APK. Rencana terpisah memakai
-  **Maestro**; sementara itu hanya porsi API yang dipakai mobile yang teruji di sini.
+- **Mobile (Flutter)** — Playwright tidak menyentuh APK. Dikerjakan terpisah dengan
+  **Maestro**; rencananya ada di `docs/MOBILE_MAESTRO_PLAN.md`. Porsi API yang dipakai
+  mobile sudah teruji di suite ini.
+- **5 kasus Web Admin** yang tetap manual: logout FCM (TC-FE-003), warna SLA
+  (TC-FE-009), gaya visual catatan internal (TC-FE-018), kontrak admin-unassigned di
+  UI (TC-FE-019), dan typing indicator SignalR (TC-FE-020).
 - **E2E lintas platform** (TC-E2E-001..010) — butuh backend + web + mobile sekaligus,
   termasuk verifikasi SignalR real-time.
