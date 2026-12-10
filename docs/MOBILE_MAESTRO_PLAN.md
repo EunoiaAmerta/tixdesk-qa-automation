@@ -1,7 +1,12 @@
 # Rencana Otomasi Mobile — Maestro
 
 Keputusan PO: **mobile (Flutter) diuji terpisah memakai Maestro.** Playwright tetap
-fokus ke API dan Web Admin. Dokumen ini rencana kerja, belum implementasi.
+fokus ke API dan Web Admin.
+
+> **Fondasi sudah dibuat:** https://github.com/EunoiaAmerta/tixdesk-qa-mobile
+> (private, branch `develop`). Isinya `config.yaml`, `subflows/login.yaml`, dua flow
+> login, `docs/MATRIX.md` 24 kasus, dan CI emulator. Dokumen ini menjelaskan
+> rencana lengkapnya; eksekusi di perangkat menunggu APK + emulator.
 
 ## Kenapa Maestro, bukan Playwright
 
