@@ -14,10 +14,10 @@ Ringkasan:
 | Platform | Kasus | Terotomasi | Keterangan |
 |---|---|---|---|
 | Backend REST API | 23 | 23 | Semua kasus punya penutup otomatis |
-| Web Admin (FE) | 21 | 14 (+2 sebagian) | 5 sisanya manual karena butuh SignalR/visual |
+| Web Admin (FE) | 21 | 15 (+2 sebagian) | 4 sisanya manual karena butuh SignalR/FCM |
 | Mobile App (Android) | 24 | 0 | Rencana Maestro, belum dimulai |
 | E2E Integration | 10 | 0 | Butuh tiga platform sekaligus |
-| **Total** | **78** | **37 (+2 sebagian)** | |
+| **Total** | **78** | **38 (+2 sebagian)** | |
 
 Hasil eksekusi terakhir terhadap backend lokal (PostgreSQL 18.6, `Testing`,
 database dimigrasi dari nol) + Vite dev server:
@@ -25,7 +25,7 @@ database dimigrasi dari nol) + Vite dev server:
 | Suite | Hasil |
 |---|---|
 | API | **36 passed**, 1 skipped, 0 failed |
-| UI | **22 passed**, 1 skipped, 0 failed (23 test) |
+| UI | **24 passed**, 1 skipped, 0 failed (25 test) |
 
 Skip bersifat environment, bukan kegagalan:
 
@@ -86,7 +86,7 @@ tandanya harus dicabut.
 | TC-FE-015 | Ticket Detail | Pemindahan tiket ke divisi lain (Reassign) mewajibkan pengisian alasan mutasi | Fail | `tests/ui/ticket-detail-assignment.spec.js` (test.fail — BUG-007) |
 | TC-FE-016 | Chat | Penutupan formulir chat saat membuka tiket berstatus Resolved (Banner Terkunci) | Pass | `tests/ui/ticket-status-matrix.spec.js` |
 | TC-FE-017 | Chat | Penutupan permanen formulir chat saat membuka tiket berstatus Closed | Pass | `tests/ui/ticket-status-matrix.spec.js` |
-| TC-FE-018 | Chat | Pembedaan visual pesan catatan internal (Internal Note) pada linimasa chat | Pass | manual (gaya visual catatan internal) |
+| TC-FE-018 | Chat | Pembedaan visual pesan catatan internal (Internal Note) pada linimasa chat | Pass | `tests/ui/chat-internal-note.spec.js` |
 | TC-FE-019 | Chat | Penguncian pesan Admin pada tiket unassigned otomatis dipaksa menjadi Internal Note | Pass | manual di UI (kontrak backend: TC-BE-015) |
 | TC-FE-020 | Chat | Indikator pengetikan real-time SignalR dari pelapor (Typing Indicator) | Pass | manual (typing indicator SignalR) |
 | TC-FE-021 | Analytics | Ekspor data analitik performa ke berkas arsip ZIP berisi 4 lembar kerja CSV | Pass | `tests/ui/analytics-cards.spec.js` |
