@@ -8,7 +8,17 @@ Otomasi pengujian **TixDesk** dengan Playwright. Dua lapisan, satu repositori:
 | **UI suite** | Web Admin React (Vite) | Tidak — seluruh `/api` dimock | Tidak |
 
 Suite ini memetakan **78 test case** pada worksheet *Master Manual Testing & QA Plan*.
-Lihat cakupan per kasus di [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md).
+Saat ini **62 test berjalan otomatis** — 37 di lapisan API dan 25 di lapisan UI —
+ditambah 3 test opt-in (2 negatif + 1 rate-limit). Pemetaan per kasus ada di
+[`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md).
+
+| Alat | Target | Status |
+|---|---|---|
+| Playwright | REST API + Web Admin | aktif — **37 test API + 25 test UI** (ditambah 3 test opt-in) |
+| Maestro | Mobile Android | aktif di repo terpisah — [`EunoiaAmerta/tixdesk-qa-mobile`](https://github.com/EunoiaAmerta/tixdesk-qa-mobile), 22 flow lulus di perangkat |
+| Manual | E2E lintas platform | sheet QA |
+
+Cakupan per kasus: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md).
 
 ---
 
@@ -27,8 +37,8 @@ password-nya disimpan acak di `.auth/actors.json` (juga gitignored).
 ### Menjalankan
 
 ```bash
-npm run test:api        # suite API inti
-npm run test:ui         # suite UI dengan API dimock
+npm run test:api        # suite API inti (37 test)
+npm run test:ui         # suite UI dengan API dimock (25 test)
 npm run test:all        # keduanya
 npm run list            # validasi seluruh spec tanpa menyentuh backend
 npm run report          # buka laporan HTML
@@ -65,9 +75,12 @@ lib/
 global-setup.js     warm-up + kontrak otorisasi + 2 login inti
 tests/support/      fixture domain (createTicket, reassign, sendMessage, ...)
 tests/api/          suite backend nyata
-tests/ui/           suite antarmuka dengan API dimock
+tests/ui/           suite antarmuka dengan API dimock (25 test):
+                    login, route-guard, analytics (kartu & status-counts),
+                    pagination daftar, matriks status, assignment, catatan internal
 tests/fixtures/     mock-api.js (fake JWT, route mocking)
-docs/TEST_MATRIX.md 78 kasus → status otomasi
+docs/TEST_MATRIX.md        78 kasus → status otomasi
+docs/MOBILE_MAESTRO_PLAN.md rencana otomasi mobile (Maestro)
 .github/workflows   CI: API bila secret tersedia, UI bila FRONTEND_REPO diset
 ```
 
@@ -108,7 +121,13 @@ docs/TEST_MATRIX.md 78 kasus → status otomasi
 
 ## Belum tercakup
 
-- **Mobile (Flutter)** — Playwright tidak menyentuh APK. Rencana terpisah memakai
-  **Maestro**; sementara itu hanya porsi API yang dipakai mobile yang teruji di sini.
+- **Mobile (Flutter)** — Playwright tidak menyentuh APK. Dikerjakan terpisah dengan
+  **Maestro** di repo [`tixdesk-qa-mobile`](https://github.com/EunoiaAmerta/tixdesk-qa-mobile)
+  (22 flow lulus di perangkat fisik; satu temuan produk: chat tiket `Closed` tidak
+  terkunci). Porsi API yang dipakai mobile sudah teruji di suite ini. Rencana awal
+  tetap tersimpan di `docs/MOBILE_MAESTRO_PLAN.md`.
+- **4 kasus Web Admin** yang tetap manual: logout FCM (TC-FE-003), warna SLA
+  (TC-FE-009), kontrak admin-unassigned di UI (TC-FE-019), dan typing indicator
+  SignalR (TC-FE-020). TC-FE-018 sudah otomatis lewat `tests/ui/chat-internal-note.spec.js`.
 - **E2E lintas platform** (TC-E2E-001..010) — butuh backend + web + mobile sekaligus,
   termasuk verifikasi SignalR real-time.
