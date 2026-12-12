@@ -16,7 +16,7 @@ ditambah 3 test opt-in (2 negatif + 1 rate-limit). Pemetaan per kasus ada di
 |---|---|---|
 | Playwright | REST API + Web Admin | aktif — **37 test API + 25 test UI** (ditambah 3 test opt-in) |
 | Maestro | Mobile Android | aktif di repo terpisah — [`EunoiaAmerta/tixdesk-qa-mobile`](https://github.com/EunoiaAmerta/tixdesk-qa-mobile), 22 flow lulus di perangkat |
-| Manual | E2E lintas platform | sheet QA |
+| Manual | E2E lintas platform | sheet QA https://docs.google.com/spreadsheets/d/1eEYnfHhRNhjoMqtIVyvdREq-2tGMeI5OSVPp2OmLpQc/edit?usp=sharing |
 
 Cakupan per kasus: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md).
 
